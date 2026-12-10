@@ -77,6 +77,18 @@
             cursor: pointer;
         }
         #clear-filters { margin-top: 12px; }
+        .pagination:not([hidden]) {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .pagination button:disabled {
+            border-color: #cbd5e1;
+            color: #64748b;
+            cursor: default;
+        }
         .cards {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
@@ -282,6 +294,11 @@
                 <section class="results" aria-label="Resultados">
                     <div id="result-count" class="result-count" role="status" tabindex="-1">Cargando recursos…</div>
                     <button id="retry" type="button" hidden>Reintentar</button>
+                    <nav class="pagination" id="pagination" aria-label="Páginas de resultados" hidden>
+                        <button id="previous-page" type="button" aria-controls="card-grid">Anterior</button>
+                        <span id="page-number"></span>
+                        <button id="next-page" type="button" aria-controls="card-grid">Siguiente</button>
+                    </nav>
                     <div id="card-grid" class="cards" aria-busy="true"></div>
                 </section>
             </div>
@@ -323,6 +340,13 @@
         const searchInput = document.getElementById('search');
         const cardGrid = document.getElementById('card-grid');
         const resultCount = document.getElementById('result-count');
+        const pagination = document.getElementById('pagination');
+        const previousPage = document.getElementById('previous-page');
+        const nextPage = document.getElementById('next-page');
+        const pageNumber = document.getElementById('page-number');
+        const pageSize = 20;
+        let results = [];
+        let page = 1;
         const retryButton = document.getElementById('retry');
         const filterPanel = document.getElementById('filter-panel');
         const desktopLayout = matchMedia('(min-width: 56rem)');
@@ -368,6 +392,7 @@
             const retryFocused = document.activeElement === retryButton;
             cardGrid.setAttribute('aria-busy', 'true');
             resultCount.textContent = 'Cargando recursos…';
+            pagination.hidden = true;
             const controller = new AbortController();
             dataRequest = controller;
             const stage = stageSelect.value;
@@ -399,7 +424,9 @@
                 updateFilterCounts();
                 const data = await fetchJson(apiUrl, params, controller.signal);
                 if (controller.signal.aborted) return;
-                renderCards(data);
+                results = data;
+                page = 1;
+                renderPage();
                 if (retryFocused && document.activeElement === retryButton) resultCount.focus();
                 retryButton.hidden = true;
             } catch (error) {
@@ -426,14 +453,28 @@
             return [item.Fuente, item.Nivel, item.Edad, item.Modalidad].filter(Boolean).join(' • ');
         }
 
-        function renderCards(data) {
-            resultCount.textContent = `Resultados: ${data.length}`;
-            if (!data.length) {
-                resultCount.textContent = 'Resultados: 0. No hay recursos para esta búsqueda.';
-                cardGrid.replaceChildren();
-                return;
-            }
+        function renderPage() {
+            const total = results.length;
+            const pages = Math.ceil(total / pageSize);
+            const start = (page - 1) * pageSize;
+            const end = Math.min(start + pageSize, total);
+            pagination.hidden = pages <= 1;
+            previousPage.disabled = page === 1;
+            nextPage.disabled = page >= pages;
+            pageNumber.textContent = `Página ${page} de ${pages}`;
+            resultCount.textContent = total
+                ? `Resultados: ${total}. Mostrando ${start + 1}–${end}.`
+                : 'Resultados: 0. No hay recursos para esta búsqueda.';
+            renderCards(results.slice(start, end));
+        }
 
+        function changePage(step) {
+            page += step;
+            renderPage();
+            resultCount.focus();
+        }
+
+        function renderCards(data) {
             cardGrid.innerHTML = data.map(item => {
                 const title = item.Titulo || 'Sin título';
                 const description = item.Descripcion;
@@ -558,6 +599,8 @@
 
         desktopLayout.addEventListener('change', syncFilterPanel);
         syncFilterPanel();
+        previousPage.addEventListener('click', () => changePage(-1));
+        nextPage.addEventListener('click', () => changePage(1));
         retryButton.addEventListener('click', refresh);
         searchInput.addEventListener('input', refresh);
         selects.forEach(select => select.addEventListener('change', refresh));
