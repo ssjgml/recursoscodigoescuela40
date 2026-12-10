@@ -22,14 +22,14 @@ class CatalogTests(unittest.TestCase):
 
     def test_exact_approved_files_and_api_payload(self):
         for path, digest in (
-            (DATA_FILE, 'b008af873beb503d77afa53cb3fae54f0c17a3b1d501a16fc4db101731418824'),
-            (CATALOG_FILE, 'fd3344a73aafe32361b1c4650e973195c0a188b9f49349aae6a8fe8e47103abd'),
+            (DATA_FILE, '0660ab1e4d3f425e36fdefd7263298b779c3f5148e5961eef74379575a5f9e36'),
+            (CATALOG_FILE, 'fe2aa38ded7c5b1aa308a46ee9ea3506ecb2bf7f40ff5d45a21b8d723ccce472'),
         ):
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
         approved = load_data()
-        self.assertEqual((len(approved), len(approved[0])), (212, 18))
-        self.assertEqual(len({UUID(row['ID']) for row in approved}), 212)
-        self.assertEqual(len({row['Enlace'] for row in approved}), 212)
+        self.assertEqual((len(approved), len(approved[0])), (229, 18))
+        self.assertEqual(len({UUID(row['ID']) for row in approved}), 229)
+        self.assertEqual(len({row['Enlace'] for row in approved}), 229)
         public = [{key: value for key, value in row.items() if key != 'preview_image'} for row in self.data()]
         self.assertEqual(public, approved)
         self.assertTrue(any('Programación' in row['Modalidad'] for row in public))
@@ -42,8 +42,17 @@ class CatalogTests(unittest.TestCase):
             self.assertIn(f'id="filter-{name}"', home.get_data(as_text=True))
             self.assertIn(field, options)
         self.assertEqual(len(options['Fuente']), 8)
-        self.assertEqual(len(options['Etiquetas']), 317)
+        self.assertEqual(len(options['Etiquetas']), 333)
         self.assertEqual(set(options['UsoDispositivo']), {'Físico', 'Simulado', 'Ambos'})
+
+    def test_christmas_import(self):
+        rows = self.data(evento='Navidad', mes='12')
+        self.assertEqual(len(rows), 17)
+        self.assertEqual(len(self.data(evento='Navidad', anio='2025')), 9)
+        self.assertEqual(len(self.data(evento='Navidad', anio='2026')), 8)
+        self.assertTrue(all(row['FechaIncorporacion'] == '2026-12-10' for row in rows))
+        self.assertIn('Navidad', self.options()['Evento'])
+        self.assertIn('12', self.options()['Mes'])
 
     def test_accents_and_empty_search(self):
         accented = self.data(q='PROGRAMACIÓN')
@@ -94,7 +103,7 @@ class CatalogTests(unittest.TestCase):
         rows = self.data()
         self.assertEqual(sum(not row['Etapa'] for row in rows), 6)
         self.assertEqual(sum(not row['Modalidad'] for row in rows), 11)
-        self.assertEqual(sum(not row['Edad'] for row in rows), 11)
+        self.assertEqual(sum(not row['Edad'] for row in rows), 13)
         self.assertTrue(all(row['Edad'] for row in self.data(edad='8')))
 
     def test_device_use(self):
@@ -103,7 +112,7 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(all(row['UsoDispositivo'] == 'Ambos' for row in both))
         self.assertEqual(self.data(uso='Simulado'), both)
         physical = self.data(uso='Físico')
-        self.assertEqual(len(physical), 104)
+        self.assertEqual(len(physical), 114)
         self.assertTrue(all(row in physical for row in both))
 
     def test_link_protocol(self):
