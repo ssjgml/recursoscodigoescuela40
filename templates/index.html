@@ -334,6 +334,9 @@
         </div>
     </dialog>
 
+    {% if static_pages %}
+    <script src="./pages.js"></script>
+    {% endif %}
     <script>
         const apiUrl = '/api/data';
         const filtersUrl = '/api/filters';
@@ -373,12 +376,14 @@
             if (values.includes(previous)) select.value = previous;
         }
 
+        {% if not static_pages %}
         async function fetchJson(url, params, signal) {
             const response = await fetch(url + '?' + params, { signal });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.json();
         }
 
+        {% endif %}
         function updateFilterCounts() {
             const selected = selects.filter(select => select.value);
             const extras = selected.filter(select => !['etapa', 'nivel'].includes(select.name)).length;

@@ -145,15 +145,20 @@ def api_filters():
     return jsonify(options)
 
 
-@app.route('/')
-def index():
+def render_catalog(*, static_pages=False):
     latest = max((row['FechaIncorporacion'] for row in load_data()), default='')
     return render_template(
         'index.html',
         filters=FILTERS,
+        static_pages=static_pages,
         latest_date=latest,
         latest_date_label=date.fromisoformat(latest).strftime('%d/%m/%Y') if latest else '',
     )
+
+
+@app.route('/')
+def index():
+    return render_catalog()
 
 
 if __name__ == '__main__':
