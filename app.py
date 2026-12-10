@@ -2,6 +2,7 @@ import csv
 import json
 import re
 import unicodedata
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
@@ -109,8 +110,9 @@ def api_data():
     if compatible_levels is not None and 'Nivel' in selected and selected['Nivel'] not in compatible_levels:
         return jsonify([])
 
+    rows = sorted(load_data(), key=lambda row: row['FechaIncorporacion'], reverse=True)
     return jsonify([
-        serialize(row) for row in load_data()
+        serialize(row) for row in rows
         if all(matches_field(row, field, value) for field, value in selected.items())
         and (not query or query in normalize(' '.join(row.values())))
     ])
@@ -145,7 +147,13 @@ def api_filters():
 
 @app.route('/')
 def index():
-    return render_template('index.html', filters=FILTERS)
+    latest = max((row['FechaIncorporacion'] for row in load_data()), default='')
+    return render_template(
+        'index.html',
+        filters=FILTERS,
+        latest_date=latest,
+        latest_date_label=date.fromisoformat(latest).strftime('%d/%m/%Y') if latest else '',
+    )
 
 
 if __name__ == '__main__':

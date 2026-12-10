@@ -31,12 +31,14 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len({UUID(row['ID']) for row in approved}), 229)
         self.assertEqual(len({row['Enlace'] for row in approved}), 229)
         public = [{key: value for key, value in row.items() if key != 'preview_image'} for row in self.data()]
-        self.assertEqual(public, approved)
+        expected = sorted(approved, key=lambda row: row['FechaIncorporacion'], reverse=True)
+        self.assertEqual(public, expected)
         self.assertTrue(any('Programación' in row['Modalidad'] for row in public))
 
     def test_home_and_filter_catalog(self):
         home = self.client.get('/')
         self.assertEqual(home.status_code, 200)
+        self.assertIn('<time datetime="2026-12-10">10/12/2026</time>', home.get_data(as_text=True))
         options = self.options()
         for name, (field, _) in FILTERS.items():
             self.assertIn(f'id="filter-{name}"', home.get_data(as_text=True))
