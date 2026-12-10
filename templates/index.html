@@ -294,12 +294,12 @@
                 <section class="results" aria-label="Resultados">
                     <div id="result-count" class="result-count" role="status" tabindex="-1">Cargando recursos…</div>
                     <button id="retry" type="button" hidden>Reintentar</button>
+                    <div id="card-grid" class="cards" aria-busy="true"></div>
                     <nav class="pagination" id="pagination" aria-label="Páginas de resultados" hidden>
                         <button id="previous-page" type="button" aria-controls="card-grid">Anterior</button>
                         <span id="page-number"></span>
                         <button id="next-page" type="button" aria-controls="card-grid">Siguiente</button>
                     </nav>
-                    <div id="card-grid" class="cards" aria-busy="true"></div>
                 </section>
             </div>
         </main>
@@ -347,7 +347,7 @@
         const previousPage = document.getElementById('previous-page');
         const nextPage = document.getElementById('next-page');
         const pageNumber = document.getElementById('page-number');
-        const pageSize = 20;
+        const pageSize = 15;
         let results = [];
         let page = 1;
         const retryButton = document.getElementById('retry');
@@ -476,7 +476,8 @@
         function changePage(step) {
             page += step;
             renderPage();
-            resultCount.focus();
+            resultCount.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'instant' });
         }
 
         function renderCards(data) {
